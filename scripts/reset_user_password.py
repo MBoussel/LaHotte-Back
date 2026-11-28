@@ -34,6 +34,9 @@ def main() -> int:
     if len(password) < 12:
         print("Mot de passe trop court (12 caractères minimum). Aucune modification effectuée.")
         return 1
+    if len(password.encode("utf-8")) > 72:
+        print("Mot de passe trop long pour bcrypt (72 octets maximum). Aucune modification effectuée.")
+        return 1
 
     db = SessionLocal()
     try:
@@ -50,13 +53,13 @@ def main() -> int:
             print("Le compte est inactif. Aucune modification effectuée.")
             return 1
 
-        user.hashed_password = get_password_hash(password)
-        db.commit()
-
-        # Vérification applicative avec le même mécanisme que /auth/login.
-        db.refresh(user)
-        if not verify_password(password, user.hashed_password):
+        new_hash = get_password_hash(password)
+        # Vérifier le hash avant le commit : toute erreur laisse la base inchangée.
+        if not verify_password(password, new_hash):
             raise RuntimeError("La vérification du nouveau mot de passe a échoué.")
+
+        user.hashed_password = new_hash
+        db.commit()
 
         print(f"Mot de passe réinitialisé et vérifié pour le compte ID {user.id}.")
         return 0
