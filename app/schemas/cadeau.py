@@ -1,6 +1,23 @@
 """Schémas Pydantic pour la validation des cadeaux"""
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional, List
+from urllib.parse import urlsplit, urlunsplit
+
+
+def nettoyer_lien_achat(value):
+    """Nettoyer les espaces et les fragments de suivi des liens produits."""
+    if not isinstance(value, str):
+        return value
+
+    value = value.strip()
+    if not value:
+        return value
+
+    parsed = urlsplit(value)
+    fragment = parsed.fragment.lower()
+    if any(marker in fragment for marker in ("searchtracking", "utm_", "tracking", "list=search")):
+        value = urlunsplit((parsed.scheme, parsed.netloc, parsed.path, parsed.query, ""))
+    return value
 
 
 class CadeauBase(BaseModel):
@@ -9,8 +26,13 @@ class CadeauBase(BaseModel):
     prix: float = Field(..., gt=0)
     description: Optional[str] = Field("", max_length=5000)
     photo_url: Optional[str] = Field("", max_length=500)
-    lien_achat: Optional[str] = Field("", max_length=500)
+    lien_achat: Optional[str] = Field("", max_length=2000)
     is_favorite: bool = False
+
+    @field_validator('lien_achat', mode='before')
+    @classmethod
+    def nettoyer_lien(cls, value):
+        return nettoyer_lien_achat(value)
 
     @field_validator('titre', mode='before')
     @classmethod
