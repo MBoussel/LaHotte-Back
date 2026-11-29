@@ -56,9 +56,14 @@ class CadeauUpdate(BaseModel):
     prix: Optional[float] = Field(None, gt=0)
     description: Optional[str] = Field(None, max_length=5000)
     photo_url: Optional[str] = Field(None, max_length=500)
-    lien_achat: Optional[str] = Field(None, max_length=500)
+    lien_achat: Optional[str] = Field(None, max_length=2000)
     beneficiaire_ids: Optional[List[int]] = Field(None, max_length=1, description="Un seul bénéficiaire utilisateur")
     is_favorite: Optional[bool] = None
+
+    @field_validator('lien_achat', mode='before')
+    @classmethod
+    def nettoyer_lien(cls, value):
+        return nettoyer_lien_achat(value)
 
     @field_validator('titre', mode='before')
     @classmethod
